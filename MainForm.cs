@@ -233,16 +233,6 @@ public partial class MainForm : Form
     {
         int icerikGenislik = Math.Max(320, _pnlSohbetAkisi.ClientSize.Width - 52);
 
-        var hataPanel = new Panel
-        {
-            Width = icerikGenislik,
-            AutoSize = true,
-            Padding = new Padding(12, 8, 12, 10),
-            Margin = new Padding(0, 4, 0, 6),
-            BackColor = Color.FromArgb(254, 226, 226),
-            BorderStyle = BorderStyle.FixedSingle
-        };
-
         var lblHata = new Label
         {
             Text = $"⚠️ Bağlantı / Servis Hatası:\n{hataMetni}",
@@ -250,7 +240,16 @@ public partial class MainForm : Form
             ForeColor = Color.FromArgb(153, 27, 27),
             AutoSize = true,
             MaximumSize = new Size(icerikGenislik - 28, 0),
-            Dock = DockStyle.Top
+            Location = new Point(12, 10)
+        };
+
+        var hataPanel = new Panel
+        {
+            Width = icerikGenislik,
+            Height = lblHata.PreferredHeight + 22,
+            Margin = new Padding(0, 4, 0, 6),
+            BackColor = Color.FromArgb(254, 226, 226),
+            BorderStyle = BorderStyle.FixedSingle
         };
 
         hataPanel.Controls.Add(lblHata);
