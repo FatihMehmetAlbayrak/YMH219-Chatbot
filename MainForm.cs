@@ -8,17 +8,90 @@ public partial class MainForm : Form
 {
     private readonly ChatServisi _chatServisi;
     private readonly SohbetGecmisServisi _gecmisServisi;
+    private readonly AyarServisi _ayarServisi;
     private readonly bool _otomatikEkranGoruntusuModu;
+    private bool _ayarYukleniyor;
 
     public MainForm(bool otomatikEkranGoruntusuModu = false)
     {
         _otomatikEkranGoruntusuModu = otomatikEkranGoruntusuModu;
         _chatServisi = new ChatServisi();
         _gecmisServisi = new SohbetGecmisServisi();
+        _ayarServisi = new AyarServisi();
 
         InitializeComponent();
+        SaglayicilariYukle();
         RolleriYukle();
         Shown += MainForm_Shown;
+    }
+
+    private void SaglayicilariYukle()
+    {
+        _ayarYukleniyor = true;
+        try
+        {
+            foreach (var s in LlmSaglayiciSecenegi.Liste)
+            {
+                _cmbSaglayici.Items.Add(s);
+            }
+
+            var kayitliAyar = _ayarServisi.Yukle();
+            int idx = Math.Clamp(kayitliAyar.SeciliSaglayiciIndeksi, 0, LlmSaglayiciSecenegi.Liste.Count - 1);
+            _cmbSaglayici.SelectedIndex = idx;
+
+            var seciliSaglayici = LlmSaglayiciSecenegi.Liste[idx];
+            _chatServisi.SaglayiciTuru = seciliSaglayici.Tur;
+            _txtSunucu.Text = string.IsNullOrWhiteSpace(kayitliAyar.SunucuVeyaEndpointUrl)
+                ? seciliSaglayici.VarsayilanUrl
+                : kayitliAyar.SunucuVeyaEndpointUrl;
+            _txtApiAnahtari.Text = kayitliAyar.ApiAnahtari;
+            _txtApiAnahtari.Enabled = seciliSaglayici.Tur == SaglayiciTuru.BulutOpenAIUyumlu;
+
+            _cmbModel.Items.Clear();
+            _cmbModel.Items.AddRange(seciliSaglayici.OnerilenModeller);
+            _cmbModel.Text = string.IsNullOrWhiteSpace(kayitliAyar.SeciliModel)
+                ? seciliSaglayici.OnerilenModeller[0]
+                : kayitliAyar.SeciliModel;
+        }
+        finally
+        {
+            _ayarYukleniyor = false;
+        }
+    }
+
+    private async void CmbSaglayici_SelectedIndexChanged(object? sender, EventArgs e)
+    {
+        if (_ayarYukleniyor || _cmbSaglayici.SelectedItem is not LlmSaglayiciSecenegi secili)
+        {
+            return;
+        }
+
+        _chatServisi.SaglayiciTuru = secili.Tur;
+        _txtSunucu.Text = secili.VarsayilanUrl;
+        _txtApiAnahtari.Enabled = secili.Tur == SaglayiciTuru.BulutOpenAIUyumlu;
+
+        _cmbModel.Items.Clear();
+        _cmbModel.Items.AddRange(secili.OnerilenModeller);
+        if (_cmbModel.Items.Count > 0)
+        {
+            _cmbModel.SelectedIndex = 0;
+        }
+
+        await ModelleriYukleAsync();
+    }
+
+    private void YerelAyarlariKaydetKomutu()
+    {
+        var ayarlar = new YerelAyarlar
+        {
+            SeciliSaglayiciIndeksi = Math.Max(0, _cmbSaglayici.SelectedIndex),
+            SunucuVeyaEndpointUrl = _txtSunucu.Text.Trim(),
+            SeciliModel = _cmbModel.Text.Trim(),
+            ApiAnahtari = _txtApiAnahtari.Text.Trim()
+        };
+
+        _ayarServisi.Kaydet(ayarlar);
+        DurumGuncelle("Ayarlar ve API anahtarı yalnızca yerel appsettings.local.json dosyasına kaydedildi.");
     }
 
     private void RolleriYukle()
@@ -64,36 +137,45 @@ public partial class MainForm : Form
 
     private async Task ModelleriYukleAsync()
     {
+        if (_cmbSaglayici.SelectedItem is LlmSaglayiciSecenegi seciliSaglayici)
+        {
+            _chatServisi.SaglayiciTuru = seciliSaglayici.Tur;
+        }
         _chatServisi.SunucuAdresi = _txtSunucu.Text.Trim();
-        _lblBaglantiRozet.Text = "🟡 Bağlanıyor...";
+        _chatServisi.ApiAnahtari = _txtApiAnahtari.Text.Trim();
+
+        _lblBaglantiRozet.Text = "🟡 Kontrol ediliyor...";
         _lblBaglantiRozet.BackColor = Color.FromArgb(161, 98, 7);
 
         var (bagli, modeller, durum) = await _chatServisi.ModelleriGetirAsync();
 
-        string? oncekiSecim = _cmbModel.Text;
-        _cmbModel.Items.Clear();
-        foreach (var m in modeller)
+        if (_chatServisi.SaglayiciTuru == SaglayiciTuru.YerelOllama)
         {
-            _cmbModel.Items.Add(m);
-        }
+            string? oncekiSecim = _cmbModel.Text;
+            _cmbModel.Items.Clear();
+            foreach (var m in modeller)
+            {
+                _cmbModel.Items.Add(m);
+            }
 
-        if (!string.IsNullOrWhiteSpace(oncekiSecim) && _cmbModel.Items.Contains(oncekiSecim))
-        {
-            _cmbModel.SelectedItem = oncekiSecim;
-        }
-        else if (_cmbModel.Items.Count > 0)
-        {
-            _cmbModel.SelectedIndex = 0;
+            if (!string.IsNullOrWhiteSpace(oncekiSecim) && _cmbModel.Items.Contains(oncekiSecim))
+            {
+                _cmbModel.SelectedItem = oncekiSecim;
+            }
+            else if (_cmbModel.Items.Count > 0)
+            {
+                _cmbModel.SelectedIndex = 0;
+            }
         }
 
         if (bagli)
         {
-            _lblBaglantiRozet.Text = "🟢 Ollama Bağlı";
+            _lblBaglantiRozet.Text = _chatServisi.SaglayiciTuru == SaglayiciTuru.YerelOllama ? "🟢 Ollama Bağlı" : "🟢 Bulut API Hazır";
             _lblBaglantiRozet.BackColor = Color.FromArgb(22, 101, 52);
         }
         else
         {
-            _lblBaglantiRozet.Text = "🔴 Sunucu Kapalı";
+            _lblBaglantiRozet.Text = _chatServisi.SaglayiciTuru == SaglayiciTuru.YerelOllama ? "🔴 Sunucu Kapalı" : "🟠 Anahtar Gerekli";
             _lblBaglantiRozet.BackColor = Color.FromArgb(153, 27, 27);
         }
 
@@ -117,7 +199,12 @@ public partial class MainForm : Form
             return;
         }
 
+        if (_cmbSaglayici.SelectedItem is LlmSaglayiciSecenegi seciliSaglayici)
+        {
+            _chatServisi.SaglayiciTuru = seciliSaglayici.Tur;
+        }
         _chatServisi.SunucuAdresi = _txtSunucu.Text.Trim();
+        _chatServisi.ApiAnahtari = _txtApiAnahtari.Text.Trim();
         _chatServisi.SeciliModel = string.IsNullOrWhiteSpace(_cmbModel.Text) ? "llama3.2" : _cmbModel.Text.Trim();
         _chatServisi.SistemTalimati = _txtSistemTalimati.Text.Trim();
 

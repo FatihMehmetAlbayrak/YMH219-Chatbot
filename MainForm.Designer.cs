@@ -26,8 +26,11 @@ partial class MainForm
 
     private SplitContainer _splitAna = null!;
 
-    // Sol Panel: Model, Sunucu ve Sistem Talimatı (Rol) Ayarları
+    // Sol Panel: Sağlayıcı, Model, API Anahtarı ve Sistem Talimatı (Rol) Ayarları
+    private ComboBox _cmbSaglayici = null!;
     private TextBox _txtSunucu = null!;
+    private TextBox _txtApiAnahtari = null!;
+    private Button _btnAyarKaydet = null!;
     private ComboBox _cmbModel = null!;
     private Button _btnModelleriYenile = null!;
     private ComboBox _cmbRol = null!;
@@ -224,31 +227,53 @@ partial class MainForm
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
-            RowCount = 9
+            RowCount = 13
         };
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 28F));  // Başlık
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 24F));  // Sunucu label
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 36F));  // Sunucu textbox
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 24F));  // Model label
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 38F));  // Model combo + yenile
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 24F));  // Rol label
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 36F));  // Rol combo
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 22F));  // Sağlayıcı label
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 34F));  // Sağlayıcı combo
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 22F));  // Sunucu label
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 34F));  // Sunucu textbox
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 22F));  // API Anahtarı label
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 36F));  // API Anahtarı + Kaydet
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 22F));  // Model label
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 36F));  // Model combo + yenile
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 22F));  // Rol label
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 34F));  // Rol combo
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));  // Sistem talimatı
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 32F));  // Bağlam sayacı
 
         var lblAyarBaslik = new Label
         {
-            Text = "⚙️ Model & Bağlam Ayarları",
+            Text = "⚙️ Sağlayıcı, Model & Bağlam",
             Font = new Font("Segoe UI", 10.5F, FontStyle.Bold),
             ForeColor = Color.FromArgb(30, 41, 59),
             Dock = DockStyle.Fill,
             TextAlign = ContentAlignment.MiddleLeft
         };
 
+        var lblSaglayici = new Label
+        {
+            Text = "LLM Sağlayıcı:",
+            Font = new Font("Segoe UI Semibold", 8.75F),
+            ForeColor = Color.FromArgb(71, 85, 105),
+            Dock = DockStyle.Fill,
+            TextAlign = ContentAlignment.BottomLeft
+        };
+
+        _cmbSaglayici = new ComboBox
+        {
+            Dock = DockStyle.Fill,
+            DropDownStyle = ComboBoxStyle.DropDownList,
+            Font = new Font("Segoe UI", 9.25F),
+            Margin = new Padding(0, 3, 0, 3)
+        };
+        _cmbSaglayici.SelectedIndexChanged += CmbSaglayici_SelectedIndexChanged;
+
         var lblSunucu = new Label
         {
-            Text = "Ollama Sunucu Adresi:",
-            Font = new Font("Segoe UI Semibold", 9F),
+            Text = "Sunucu / API Endpoint URL:",
+            Font = new Font("Segoe UI Semibold", 8.75F),
             ForeColor = Color.FromArgb(71, 85, 105),
             Dock = DockStyle.Fill,
             TextAlign = ContentAlignment.BottomLeft
@@ -258,14 +283,60 @@ partial class MainForm
         {
             Text = "http://localhost:11434",
             Dock = DockStyle.Fill,
-            Font = new Font("Consolas", 9.5F),
-            Margin = new Padding(0, 4, 0, 4)
+            Font = new Font("Consolas", 9F),
+            Margin = new Padding(0, 3, 0, 3)
         };
+
+        var lblApi = new Label
+        {
+            Text = "API Anahtarı (Yalnızca Bulut — Yerel Saklanır):",
+            Font = new Font("Segoe UI Semibold", 8.75F),
+            ForeColor = Color.FromArgb(71, 85, 105),
+            Dock = DockStyle.Fill,
+            TextAlign = ContentAlignment.BottomLeft
+        };
+
+        var apiRow = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 2,
+            RowCount = 1,
+            Margin = new Padding(0, 2, 0, 2)
+        };
+        apiRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        apiRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 78F));
+
+        _txtApiAnahtari = new TextBox
+        {
+            Dock = DockStyle.Fill,
+            PasswordChar = '*',
+            PlaceholderText = "sk-... / gsk_... / AIza...",
+            Font = new Font("Consolas", 9F),
+            Margin = new Padding(0, 3, 4, 3),
+            Enabled = false
+        };
+
+        _btnAyarKaydet = new Button
+        {
+            Text = "💾 Kaydet",
+            Dock = DockStyle.Fill,
+            FlatStyle = FlatStyle.Flat,
+            BackColor = Color.FromArgb(37, 99, 235),
+            ForeColor = Color.White,
+            Font = new Font("Segoe UI Semibold", 8.5F),
+            Margin = new Padding(2, 2, 0, 3),
+            Cursor = Cursors.Hand
+        };
+        _btnAyarKaydet.FlatAppearance.BorderSize = 0;
+        _btnAyarKaydet.Click += (_, _) => YerelAyarlariKaydetKomutu();
+
+        apiRow.Controls.Add(_txtApiAnahtari, 0, 0);
+        apiRow.Controls.Add(_btnAyarKaydet, 1, 0);
 
         var lblModel = new Label
         {
             Text = "Kullanılacak LLM Modeli:",
-            Font = new Font("Segoe UI Semibold", 9F),
+            Font = new Font("Segoe UI Semibold", 8.75F),
             ForeColor = Color.FromArgb(71, 85, 105),
             Dock = DockStyle.Fill,
             TextAlign = ContentAlignment.BottomLeft
@@ -284,7 +355,7 @@ partial class MainForm
         _cmbModel = new ComboBox
         {
             Dock = DockStyle.Fill,
-            Font = new Font("Segoe UI", 9.5F),
+            Font = new Font("Segoe UI", 9.25F),
             Margin = new Padding(0, 3, 4, 3)
         };
 
@@ -307,7 +378,7 @@ partial class MainForm
         var lblRol = new Label
         {
             Text = "Bot Rolü (Sistem Talimatı):",
-            Font = new Font("Segoe UI Semibold", 9F),
+            Font = new Font("Segoe UI Semibold", 8.75F),
             ForeColor = Color.FromArgb(71, 85, 105),
             Dock = DockStyle.Fill,
             TextAlign = ContentAlignment.BottomLeft
@@ -318,7 +389,7 @@ partial class MainForm
             Dock = DockStyle.Fill,
             DropDownStyle = ComboBoxStyle.DropDownList,
             Font = new Font("Segoe UI", 9.25F),
-            Margin = new Padding(0, 4, 0, 4)
+            Margin = new Padding(0, 3, 0, 3)
         };
         _cmbRol.SelectedIndexChanged += CmbRol_SelectedIndexChanged;
 
@@ -327,11 +398,11 @@ partial class MainForm
             Dock = DockStyle.Fill,
             Multiline = true,
             ScrollBars = ScrollBars.Vertical,
-            Font = new Font("Segoe UI", 9F),
+            Font = new Font("Segoe UI", 8.75F),
             BackColor = Color.FromArgb(248, 250, 252),
             ForeColor = Color.FromArgb(30, 41, 59),
             BorderStyle = BorderStyle.FixedSingle,
-            Margin = new Padding(0, 6, 0, 6)
+            Margin = new Padding(0, 5, 0, 5)
         };
 
         _lblBaglamSayaci = new Label
@@ -345,14 +416,18 @@ partial class MainForm
         };
 
         layout.Controls.Add(lblAyarBaslik, 0, 0);
-        layout.Controls.Add(lblSunucu, 0, 1);
-        layout.Controls.Add(_txtSunucu, 0, 2);
-        layout.Controls.Add(lblModel, 0, 3);
-        layout.Controls.Add(modelRow, 0, 4);
-        layout.Controls.Add(lblRol, 0, 5);
-        layout.Controls.Add(_cmbRol, 0, 6);
-        layout.Controls.Add(_txtSistemTalimati, 0, 7);
-        layout.Controls.Add(_lblBaglamSayaci, 0, 8);
+        layout.Controls.Add(lblSaglayici, 0, 1);
+        layout.Controls.Add(_cmbSaglayici, 0, 2);
+        layout.Controls.Add(lblSunucu, 0, 3);
+        layout.Controls.Add(_txtSunucu, 0, 4);
+        layout.Controls.Add(lblApi, 0, 5);
+        layout.Controls.Add(apiRow, 0, 6);
+        layout.Controls.Add(lblModel, 0, 7);
+        layout.Controls.Add(modelRow, 0, 8);
+        layout.Controls.Add(lblRol, 0, 9);
+        layout.Controls.Add(_cmbRol, 0, 10);
+        layout.Controls.Add(_txtSistemTalimati, 0, 11);
+        layout.Controls.Add(_lblBaglamSayaci, 0, 12);
 
         solPanel.Controls.Add(layout);
     }

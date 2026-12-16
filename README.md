@@ -32,7 +32,9 @@ Yerel Ollama servisi kapalı olduğunda veya ağ/bağlantı hatası oluştuğund
 ### ✅ Asgari Uygulama Gereksinimleri
 - **Mesaj Gönderme ve Yanıt Alma:** Kullanıcı çok satırlı mesaj kutusuna (`Enter` ile gönder, `Shift+Enter` ile alt satır) mesaj yazabilir; yanıtlar sohbet baloncukları hâlinde arayüzde görüntülenir.
 - **Konuşma Geçmişi ile Bağlam Koruma:** Tüm kullanıcı ve asistan mesajları `List<SohbetMesaji>` koleksiyonunda saklanır ve her yeni POST isteğinde `messages` dizisi içinde modele tekrar iletilerek önceki mesajların bağlamı korunur.
-- **Yerel Model Tercihi (Ollama):** Ücretsiz, API anahtarı gerektirmeyen yerel **Ollama** API (`http://localhost:11434/api/chat`) tercih edilmiştir. Bu sayede harici API anahtarı veya ücretli kota gerekmeden yerel ortamda çalışır.
+- **Hibrit LLM Sağlayıcı Desteği (Yerel Ollama + Bulut API):**
+  - **Yerel Model (Ollama):** Ücretsiz, API anahtarı gerektirmeyen yerel **Ollama** (`http://localhost:11434/api/chat`).
+  - **Bulut API (OpenAI-Uyumlu):** **Groq Cloud**, **Google Gemini (OpenAI Uyumlu)**, **OpenAI** ve **OpenRouter** uç noktaları desteklenir. API anahtarı kaynak koda gömülmez; `.gitignore` ile hariç tutulan yerel `appsettings.local.json` dosyasında saklanır.
 - **Kapsüllenmiş Servis Katmanı (`ChatServisi`):** HTTP POST gövdesi hazırlama, `System.Text.Json` ile serileştirme/çözümleme, model listeleme (`/api/tags`) ve istisna yönetimi `ChatServisi` sınıfında kapsüllenmiştir.
 - **Çökmesiz Hata Yönetimi:** Ollama servisi kapalı olduğunda, zaman aşımı (`TaskCanceledException`) veya geçersiz JSON yanıtı (`JsonException`) oluştuğunda uygulama kapanmaz; kullanıcıya anlaşılır hata balonu gösterir.
 
